@@ -50,6 +50,8 @@ public partial class MainWindow : Window
     private TiboSignal? _tiboSignal;
     private RateLimitSnapshot? _snapshot;
     private RateLimitWindow? _countdownWindow;
+    private readonly QuotaResetDeadline _fiveHourDeadline = new();
+    private readonly QuotaResetDeadline _weeklyDeadline = new();
     private DateTimeOffset? _countdownConfirmedAt;
     private string _countdownText = "等待同步";
     private bool _collapsed;
@@ -492,17 +494,33 @@ public partial class MainWindow : Window
     private void ApplySnapshot(RateLimitSnapshot snapshot)
     {
         if (_stopping) return;
-        if (_snapshot?.ConnectionSessionId is { } previous && snapshot.ConnectionSessionId != previous)
+        if (_snapshot is { } previous && (previous.ConnectionSessionId != snapshot.ConnectionSessionId ||
+            previous.PlanType != snapshot.PlanType || previous.LimitId != snapshot.LimitId))
+            ClearQuotaDeadlines();
+        var now = DateTimeOffset.UtcNow;
+        var rawFiveHour = UsageWindowSelector.FindFiveHour(snapshot);
+        var rawWeekly = UsageWindowSelector.FindWeekly(snapshot);
+        var fiveHourReset = _fiveHourDeadline.Observe(rawFiveHour, now);
+        var weeklyReset = _weeklyDeadline.Observe(rawWeekly, now);
+        RateLimitWindow? ResolveWindow(RateLimitWindow? window)
         {
-            _countdownWindow = null;
-            _countdownConfirmedAt = null;
-            _expiredFiveHourRefresh = null;
+            if (window is null) return null;
+            var deadline = ReferenceEquals(window, rawFiveHour) ? fiveHourReset :
+                ReferenceEquals(window, rawWeekly) ? weeklyReset : window.ResetsAt;
+            return deadline == window.ResetsAt ? window : new RateLimitWindow
+            {
+                WindowDurationMins = window.WindowDurationMins,
+                UsedPercent = window.UsedPercent,
+                ResetsAt = deadline
+            };
         }
-        _tiboStatus.OnSnapshot(snapshot, DateTimeOffset.Now);
+        snapshot = snapshot.WithResetWindows(ResolveWindow(snapshot.Primary), ResolveWindow(snapshot.Secondary));
+        _tiboStatus.OnSnapshot(snapshot, now);
         _snapshot = snapshot;
         PlanText.Text = snapshot.PlanType?.ToUpperInvariant() ?? "--";
         var fiveHour = UsageWindowSelector.FindFiveHour(snapshot);
-        RememberCountdownWindow(fiveHour, DateTimeOffset.UtcNow);
+        if (!_fiveHourDeadline.IsPending || _countdownWindow is null)
+            RememberCountdownWindow(fiveHour, now);
         var weekly = UsageWindowSelector.FindWeekly(snapshot);
         ApplyUsageWindow(
             fiveHour, FiveHourProgress, FiveHourRemainingText, FiveHourUsedText, FiveHourHintText,
@@ -795,12 +813,15 @@ public partial class MainWindow : Window
         var fiveHour = _snapshot is null ? null : UsageWindowSelector.FindFiveHour(_snapshot);
         var weekly = _snapshot is null ? null : UsageWindowSelector.FindWeekly(_snapshot);
         var clock = _countdownWindow ?? fiveHour;
-        UpdateFlipCountdown(FiveHourCountdownPolicy.Format(clock, now));
-        var isCached = _snapshot is null || fiveHour?.ResetsAt != _countdownWindow?.ResetsAt ||
+        var fiveHourPending = clock?.ResetsAt is null && _fiveHourDeadline.IsPending;
+        var weeklyPending = weekly?.ResetsAt is null && _weeklyDeadline.IsPending;
+        UpdateFlipCountdown(fiveHourPending ? "周期待确认" : FiveHourCountdownPolicy.Format(clock, now));
+        var isCached = _snapshot is null || _fiveHourDeadline.IsPending || fiveHour?.ResetsAt != _countdownWindow?.ResetsAt ||
             _countdownConfirmedAt is not { } confirmedAt || now - confirmedAt > TimeSpan.FromMinutes(2);
         PetCountdownTitle.Text = clock?.ResetsAt <= now.ToUnixTimeSeconds() ? _text.Get("到时待确认") :
             isCached && _countdownWindow is not null ? _text.Get("继续计时") : _text.Get("5小时重置");
-        PetCountdownPanel.ToolTip = FormatWindowReset(clock, compact: false) + _text.Get("（北京时间）") +
+        PetCountdownPanel.ToolTip = (fiveHourPending ? _text.Get("额度已同步，等待固定重置时间") :
+            FormatWindowReset(clock, compact: false) + _text.Get("（北京时间）")) +
             (isCached && _countdownWindow is not null ? _text.Get("\n依据上次确认的时间继续计时，正在重试同步账户") : "") +
             (_tiboStatus.Display?.Kind == TiboSignalKind.Planned ? _text.Get("\nTibo 已预告重置；账户实际上报新时间后才切换周期") : "") +
             (_countdownText == "00:00:00" ? _text.Get("\n已到原定时间，保持零，等待账户确认下一轮时间") : "");
@@ -810,10 +831,19 @@ public partial class MainWindow : Window
             _expiredFiveHourRefresh = reset;
             _ = ConnectAndRefreshAsync();
         }
-        FiveHourResetText.Text = FormatWindowReset(clock, compact: true);
+        FiveHourResetText.Text = fiveHourPending ? _text.Get("周期待确认") : FormatWindowReset(clock, compact: true);
         FiveHourResetText.ToolTip = PetCountdownPanel.ToolTip;
-        WeeklyResetText.Text = FormatWindowReset(weekly, compact: true);
-        WeeklyResetText.ToolTip = FormatWindowReset(weekly, compact: false);
+        WeeklyResetText.Text = weeklyPending ? _text.Get("周期待确认") : FormatWindowReset(weekly, compact: true);
+        WeeklyResetText.ToolTip = weeklyPending ? _text.Get("额度已同步，等待固定重置时间") : FormatWindowReset(weekly, compact: false);
+    }
+
+    private void ClearQuotaDeadlines()
+    {
+        _fiveHourDeadline.Clear();
+        _weeklyDeadline.Clear();
+        _countdownWindow = null;
+        _countdownConfirmedAt = null;
+        _expiredFiveHourRefresh = null;
     }
 
     private void RestoreCountdownCheckpoint(CountdownCheckpoint? checkpoint)
@@ -982,9 +1012,7 @@ public partial class MainWindow : Window
     private void ClearQuotaForConnectionChange()
     {
         _snapshot = null;
-        _countdownWindow = null;
-        _countdownConfirmedAt = null;
-        _expiredFiveHourRefresh = null;
+        ClearQuotaDeadlines();
         _tiboStatus = new TiboStatusCoordinator();
         if (_tiboSignal is not null) _tiboStatus.OnSignal(_tiboSignal, DateTimeOffset.Now);
         PlanText.Text = "--";

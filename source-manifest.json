@@ -1,7 +1,7 @@
 {
     "schemaVersion":  1,
     "purpose":  "Reviewed source preview; not a production binary release",
-    "generatedAtUtc":  "2026-11-25T14:01:21.331Z",
+    "generatedAtUtc":  "2026-12-05T01:25:57.4312905+00:00",
     "files":  [
                   {
                       "path":  ".gitignore",
@@ -45,7 +45,7 @@
                   },
                   {
                       "path":  "CodexUsageWidget.csproj",
-                      "sha256":  "38b418fbe65b1b630ca489a78f66ea139425779f47dc52b7093516cb8a9dbd84"
+                      "sha256":  "5d0ca809b91b7085cb0960aa50e15c9a9048bf1f27fbf78ecb02cc98f6249973"
                   },
                   {
                       "path":  "Directory.Build.props",
@@ -73,11 +73,15 @@
                   },
                   {
                       "path":  "MainWindow.xaml.cs",
-                      "sha256":  "62ab39dba6021523a05bf702a768a6a0efa148a990d405e7e8f736a44763082d"
+                      "sha256":  "dacced5b5b45b5be97690e78d4a30ffce2d0756c08dd5b57d504f9fed26326c6"
                   },
                   {
                       "path":  "Models.cs",
-                      "sha256":  "f00a65fd3f44947a7a8ec8f7cddd73f74c0206b471f833ad9bc1c54e8dcf5d96"
+                      "sha256":  "83ce5e3af513631e5c85d9e27fca5f302440c9cf1e649bc2b9d90430c54d4d88"
+                  },
+                  {
+                      "path":  "QuotaResetDeadline.cs",
+                      "sha256":  "79fe09ff9f2e80e3d14de5bfa0ff6a16a069a338ac5784e024a92d4406dcd235"
                   },
                   {
                       "path":  "restart-widget.ps1",
@@ -133,7 +137,7 @@
                   },
                   {
                       "path":  "WidgetRuntimeStatus.cs",
-                      "sha256":  "c22beb00be1cc694447b48119d16206a46098c0234c1da67a89fd57bdaf44f09"
+                      "sha256":  "80f3e7f3c2bc50cd5c07a4526a37bc4068c1d83b35953fd21bad7c3c4811c984"
                   },
                   {
                       "path":  "WidgetDataPaths.cs",
@@ -157,11 +161,11 @@
                   },
                   {
                       "path":  "UiText.cs",
-                      "sha256":  "280398ec1cedd945d8291832ff25ed568a28e7c4ffb50583514b6d94f2a7a3a1"
+                      "sha256":  "ab1432b66c3fab92ff86e83c611eea75c1e28b42bdeab1397044564488eb633e"
                   },
                   {
                       "path":  "README.github.md",
-                      "sha256":  "063d08701342d15e65a1abb563e1c6236e63a457dc12c3178ed26c2d25618899"
+                      "sha256":  "7f2002adeafd1eb73c439df834c09566322722ff1a8bb134678fb5f2d56d286d"
                   },
                   {
                       "path":  "Assets/mali-yaya.png",
@@ -249,11 +253,11 @@
                   },
                   {
                       "path":  "README.en.md",
-                      "sha256":  "652fd8538e1cb1ef12ab839b173268cbb546dcb8015d6e0c12c775a43d24f0be"
+                      "sha256":  "939fcbdfd3d42d17c8e06670d206e6df1e44fd508a65ce7789c3c3feceb4e06e"
                   },
                   {
                       "path":  "CHANGELOG.md",
-                      "sha256":  "45afebc815ebbff85cb99a0c0ace78c8dcc45fb60da56d16d63511c58d129b82"
+                      "sha256":  "722c16a5b4455e08a9c1fd92576a5569d24f734a44b3f01e5b702d473d38421c"
                   },
                   {
                       "path":  "launcher/WidgetLauncher.cs",
@@ -269,7 +273,7 @@
                   },
                   {
                       "path":  "scripts/SourcePolicy.ps1",
-                      "sha256":  "20f0afaacd17ff61b2cf70f0df3654622e1584ccc48781830e73e70874b64890"
+                      "sha256":  "4328514cbeb2d59b77380c4af5c2e8983f56b555e7c64e63d392c49fe62f7a82"
                   },
                   {
                       "path":  "scripts/Prepare-Source.ps1",
@@ -357,7 +361,7 @@
                   },
                   {
                       "path":  "README.md",
-                      "sha256":  "063d08701342d15e65a1abb563e1c6236e63a457dc12c3178ed26c2d25618899"
+                      "sha256":  "7f2002adeafd1eb73c439df834c09566322722ff1a8bb134678fb5f2d56d286d"
                   },
                   {
                       "path":  "tests/CodexUsageWidget.Tests/BoundarySafetyTests.cs",
@@ -381,7 +385,7 @@
                   },
                   {
                       "path":  "tests/CodexUsageWidget.Tests/CountdownContinuityTests.cs",
-                      "sha256":  "8cd872b05f8571374007e00eaf15fe0d86898a8c7158e5b53d2b2f33179aa2f0"
+                      "sha256":  "985784979ef9cf6383058898490fafd71c16fd3e054b1986c09a15e8ece0c5b4"
                   },
                   {
                       "path":  "tests/CodexUsageWidget.Tests/FiveHourCountdownPolicyTests.cs",

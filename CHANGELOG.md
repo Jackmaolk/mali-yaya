@@ -1,5 +1,13 @@
 # 更新日志 / Changelog
 
+## 2026.12.05.2 倒计时修复 / Countdown Preview
+
+- 额度满格时，五小时和周额度可能反复上报接近完整窗口的重置时间。新版保留已确认的终点，未确认的窗口显示「周期待确认」。
+- 额度比例照常刷新。满额时，接近五小时或整周的新终点需要连续稳定上报至少 90 秒才能确认，已有用量的有效终点立即显示。
+- 新连接不继承旧连接的倒计时，避免跨账户显示。补充中英文界面和一小时滚动时间的回归测试。
+
+English: Keep the confirmed quota deadline while full-window estimates move. Show “Window pending” until a new deadline is verified. Quota percentages continue to refresh, and a new connection starts with independent timing state.
+
 ## 2026.11.25.1 代理切换修复 / Proxy Handoff Preview
 
 - 额度刷新会检查当前 Windows 系统代理和持久代理环境变量。当配置变化时，重新启动小组件自己的额度连接，并在当前刷新继续请求。当前用户变量优先于计算机级同名变量，保留独立的启动器设置。

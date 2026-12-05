@@ -12,6 +12,74 @@ namespace CodexUsageWidget.Tests;
 public sealed class CountdownContinuityTests
 {
     [Theory]
+    [InlineData(300)]
+    [InlineData(10080)]
+    public void RollingFullWindowRemainsPendingAfterAnHour(int minutes)
+    {
+        var tracker = new QuotaResetDeadline();
+        var start = new DateTimeOffset(2026, 12, 5, 0, 57, 0, TimeSpan.Zero);
+        for (var elapsed = 0; elapsed <= 3600; elapsed += 15)
+        {
+            var reportTime = start.AddMinutes(elapsed / 60);
+            var window = new RateLimitWindow { WindowDurationMins = minutes, ResetsAt = reportTime.AddMinutes(minutes).ToUnixTimeSeconds() };
+            Assert.Null(tracker.Observe(window, start.AddSeconds(elapsed)));
+            Assert.True(tracker.IsPending);
+        }
+    }
+
+    [Theory]
+    [InlineData(300)]
+    [InlineData(10080)]
+    public void StableNewCycleReplacesKnownDeadlineAfterConfirmation(int minutes)
+    {
+        var tracker = new QuotaResetDeadline();
+        var start = new DateTimeOffset(2026, 12, 5, 0, 57, 0, TimeSpan.Zero);
+        var oldEnd = start.AddSeconds(30).ToUnixTimeSeconds();
+        Assert.Equal(oldEnd, tracker.Observe(new() { WindowDurationMins = minutes, UsedPercent = 20, ResetsAt = oldEnd }, start));
+        var resetTime = start.AddSeconds(31);
+        var newEnd = resetTime.AddMinutes(minutes).ToUnixTimeSeconds();
+        var full = new RateLimitWindow { WindowDurationMins = minutes, ResetsAt = newEnd };
+        Assert.Equal(oldEnd, tracker.Observe(full, resetTime));
+        Assert.Equal(oldEnd, tracker.Observe(full, resetTime.AddSeconds(60)));
+        Assert.Equal(newEnd, tracker.Observe(full, resetTime.AddSeconds(90)));
+        Assert.False(tracker.IsPending);
+    }
+
+    [Theory]
+    [InlineData("zh-CN", "周期待确认")]
+    [InlineData("en-US", "Window pending")]
+    public void PendingClockDoesNotCarryAnEarlierConnectionDeadline(string culture, string pending)
+    {
+        InSta(() =>
+        {
+            var window = new MainWindow(CultureInfo.GetCultureInfo(culture));
+            var now = DateTimeOffset.UtcNow;
+            var fiveEnd = now.AddHours(5).ToUnixTimeSeconds();
+            var weekEnd = now.AddDays(7).ToUnixTimeSeconds();
+            var initialSession = Guid.NewGuid();
+            Invoke(window, "ApplySnapshot", Snapshot(initialSession, 10));
+            Assert.Equal(Visibility.Visible, Find<StackPanel>(window, "CountdownNumbers").Visibility);
+            Invoke(window, "ApplySnapshot", Snapshot(initialSession, 0));
+            Assert.Equal(Visibility.Visible, Find<StackPanel>(window, "CountdownNumbers").Visibility);
+            Invoke(window, "ApplySnapshot", Snapshot(Guid.NewGuid(), 0));
+
+            Assert.Equal(Visibility.Collapsed, Find<StackPanel>(window, "CountdownNumbers").Visibility);
+            Assert.Equal(pending, Find<TextBlock>(window, "PetCountdownStatus").Text);
+            Assert.Equal(pending, Find<TextBlock>(window, "FiveHourResetText").Text);
+            Assert.Equal(pending, Find<TextBlock>(window, "WeeklyResetText").Text);
+            Assert.Equal("100%", Find<TextBlock>(window, "FiveHourRemainingText").Text);
+            Assert.Equal("100%", Find<TextBlock>(window, "WeeklyRemainingText").Text);
+
+            RateLimitSnapshot Snapshot(Guid session, int used) => new()
+            {
+                ConnectionSessionId = session,
+                Primary = new() { WindowDurationMins = 300, UsedPercent = used, ResetsAt = fiveEnd },
+                Secondary = new() { WindowDurationMins = 10080, UsedPercent = used, ResetsAt = weekEnd }
+            };
+        });
+    }
+
+    [Theory]
     [InlineData("zh-CN", "继续计时", "5小时重置")]
     [InlineData("en-US", "Counting", "5h reset")]
     public void RestoredClockSurvivesMissingTimestampAndNoticeUntilAccountSuppliesNewTime(
@@ -39,7 +107,7 @@ public sealed class CountdownContinuityTests
             Assert.Equal(originalEnd, ((RateLimitWindow)Field(window, "_countdownWindow")!).ResetsAt);
             Assert.Equal(Visibility.Visible, Find<StackPanel>(window, "CountdownNumbers").Visibility);
 
-            var nextEnd = now.AddHours(5).ToUnixTimeSeconds();
+            var nextEnd = now.AddHours(4).ToUnixTimeSeconds();
             Invoke(window, "ApplySnapshot", new RateLimitSnapshot
             {
                 Primary = new RateLimitWindow { WindowDurationMins = 300, ResetsAt = nextEnd, UsedPercent = 0 }
