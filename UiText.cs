@@ -25,6 +25,8 @@ public sealed class UiText
             ["右键开启动态监测；额度和倒计时照常刷新。"] = "Enable news via right-click. Quota and countdown keep refreshing.",
             ["无法保存偏好设置，原设置未改变。"] = "Cannot save preferences; original settings unchanged.",
             ["等待同步"] = "Syncing",
+            ["周期待确认"] = "Window pending",
+            ["额度已同步，等待固定重置时间"] = "Quota synced. Waiting for a fixed reset time.",
             ["等待更新检查"] = "Waiting for update check",
             ["自动更新已关闭"] = "Automatic updates off",
             ["更新已校验，准备切换组件…"] = "Update verified; preparing to switch...",

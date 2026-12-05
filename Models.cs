@@ -13,6 +13,14 @@ public sealed class RateLimitResponse
 
 public sealed class RateLimitSnapshot
 {
+    internal RateLimitSnapshot WithResetWindows(RateLimitWindow? primary, RateLimitWindow? secondary)
+    {
+        var copy = (RateLimitSnapshot)MemberwiseClone();
+        copy.Primary = primary;
+        copy.Secondary = secondary;
+        return copy;
+    }
+
     [JsonIgnore]
     public Guid? ConnectionSessionId { get; set; }
 

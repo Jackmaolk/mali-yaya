@@ -6,7 +6,7 @@ function Get-WidgetSourceEntries([string]$Root) {
         'build.ps1', 'CodexRateLimitClient.cs', 'CodexExecutableResolver.cs', 'CodexConnectionSettings.cs',
         'CodexUsageWidget.csproj', 'Directory.Build.props', 'global.json',
         'FiveHourCountdownPolicy.cs', 'FlipNumber.xaml', 'FlipNumber.xaml.cs',
-        'MainWindow.xaml', 'MainWindow.xaml.cs', 'Models.cs',
+        'MainWindow.xaml', 'MainWindow.xaml.cs', 'Models.cs', 'QuotaResetDeadline.cs',
         'restart-widget.ps1', 'start-widget.cmd', 'start-widget.ps1',
         'StartupManager.cs', 'TiboChineseBriefClient.cs', 'TiboPollingPolicy.cs',
         'TiboResetMonitor.cs', 'TiboStatusCoordinator.cs', 'UsageAgent.cs',
